@@ -1,0 +1,2468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Routine Scheduler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+    <!-- App Name -->
+    <title>Smart Routine Scheduler</title>
+
+    <!-- Favicon (tab icon) -->
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png">
+    <link rel="manifest" href="assets/site.webmanifest">
+
+    <!-- Mobile App Title -->
+    <meta name="apple-mobile-web-app-title" content="Smart Routine Scheduler">
+
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#0a0e27">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0e27;
+            color: #fff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+        }
+
+        .glass-strong {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #4f46e5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #4f46e5 100%);
+        }
+
+        .glow {
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.3),
+                        0 0 40px rgba(247, 147, 30, 0.2),
+                        0 0 60px rgba(79, 70, 229, 0.1);
+        }
+
+        .glow-strong {
+            box-shadow: 0 0 30px rgba(255, 107, 53, 0.5),
+                        0 0 60px rgba(247, 147, 30, 0.3),
+                        0 0 90px rgba(79, 70, 229, 0.2);
+        }
+
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+        }
+
+        .card-3d:hover {
+            transform: translateY(-5px) rotateX(2deg) rotateY(2deg);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(255, 107, 53, 0.4);
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+
+            /* 🔥 REPLACE ONLY THIS LINE */
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 107, 53, 0.2),
+                transparent
+            );
+
+            transition: left 0.5s ease;
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .day-tab {
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .day-tab:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .day-tab.active {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        .day-tab.today {
+            position: relative;
+        }
+
+        .day-tab.today::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #ff6b35;
+            box-shadow: 0 0 10px #ff6b35;
+        }
+
+        .class-card {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .class-card:hover {
+            transform: translateY(-3px) rotateX(1deg);
+            border-color: rgba(255, 107, 53, 0.5);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .class-card.current {
+            border: 2px solid #ff6b35;
+            background: rgba(255, 107, 53, 0.1);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(255, 107, 53, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(255, 107, 53, 0.6);
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .table-cell {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px;
+            min-height: 80px;
+            background: rgba(30, 41, 59, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .table-cell:hover {
+            background: rgba(255, 107, 53, 0.1);
+            border-color: rgba(255, 107, 53, 0.3);
+        }
+
+        input, textarea, select {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #ff6b35;
+            box-shadow: 0 0 10px rgba(255, 107, 53, 0.3);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-now {
+            background: rgba(255, 107, 53, 0.2);
+            color: #ff6b35;
+            border: 1px solid #ff6b35;
+        }
+
+        .status-next {
+            background: rgba(79, 70, 229, 0.2);
+            color: #4f46e5;
+            border: 1px solid #4f46e5;
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        @media (max-width: 768px) {
+            .day-tab {
+                padding: 10px 16px;
+                font-size: 12px;
+            }
+            
+            .class-card {
+                padding: 16px;
+            }
+        }
+
+        .ripple {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ripple::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .ripple:active::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #ff6b35;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .floating-card {
+            transform-style: preserve-3d;
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .floating-card:hover {
+            transform: translateY(-10px) scale(1.02) rotateX(4deg) rotateY(4deg);
+            box-shadow: 
+                0 20px 40px rgba(0,0,0,0.4),
+                0 0 20px rgba(255,107,53,0.3);
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255,107,53,0.2), transparent);
+            top: 20%;
+            left: 30%;
+            filter: blur(120px);
+            z-index: 0;
+        }
+        #hero-bg canvas {
+            opacity: 0.5;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 2;
+        }
+        #waterfall-canvas {
+            opacity: 0.35;
+            mix-blend-mode: screen;
+        }
+        button {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body>
+    <!-- 🔥 BACKGROUND 3D ORB -->
+    <div id="hero-bg" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0"></div>
+    <canvas id="waterfall-canvas" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <div id="loader" class="fixed inset-0 flex items-center justify-center bg-black z-50">
+        <div class="loading"></div>
+    </div>
+    <div id="canvas-container"></div>
+    
+    <div class="content-wrapper">
+        <!-- Navigation -->
+        <nav class="glass-strong fixed top-0 left-0 right-0 z-50">
+            <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    
+                    <h1 class="text-xl md:text-2xl font-bold gradient-text">
+                        Smart Routine
+                    </h1>
+                </div>
+                <div class="flex items-center gap-2 md:gap-4 overflow-x-auto scrollbar-hide">
+                    <button id="nav-home" class="day-tab active">Home</button>
+                    <button id="nav-builder" class="day-tab">Builder</button>
+                    <button id="nav-guide" class="day-tab">Guide</button>
+                    <button id="nav-contact" class="day-tab">Contact</button>
+                    <a href="about.html" class="btn-primary ripple w-full md:w-auto">About</a>
+                    
+                </div>
+            </div>
+        </nav>
+
+        <!-- Home Page -->
+        <div id="home-page" class="min-h-screen pt-24 pb-12 px-4">
+            <!-- 🔥 PREMIUM HERO SECTION -->
+            <div class="text-center mb-16 relative">
+
+                <h1 class="text-3xl md:text-6xl font-bold gradient-text mb-4">
+                    Smart Routine Scheduler
+                </h1>
+
+                <p class="text-gray-400 text-lg mb-8">
+                    Organize your day like a pro!
+                </p>
+
+
+            </div>
+            <div class="container mx-auto max-w-4xl px-2 md:px-0">
+                <!-- Routine Selector -->
+                <div id="routine-selector" class="glass p-6 mb-6 hidden">
+                    <div class="flex items-center justify-between flex-wrap gap-4">
+                </div>            
+                    
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="block text-sm mb-2 text-gray-400">Active Routine</label>
+                        <div id="routine-list" class="space-y-4 w-full"></div>
+                    </div>
+
+                    <div class="flex gap-2 flex-wrap">
+                        <button id="edit-routine" class="btn-primary ripple w-full md:w-auto">✏️ Edit</button>
+                        <button id="delete-routine" class="btn-primary ripple w-full md:w-auto" style="background: #ef4444;">🗑 Delete</button>
+                        <button id="replace-routine" class="btn-primary ripple w-full md:w-auto">🔄 Replace</button>
+                        
+                        <!-- ✅ NEW IMPORT BUTTON -->
+                        <button id="import-home" class="btn-primary ripple w-full md:w-auto">
+                            📥 Import
+                        </button>
+                    </div>
+
+                    <div id="class-count" class="text-right">
+                        <div class="text-3xl font-bold gradient-text" id="count-number">0</div>
+                        <div class="text-sm text-gray-400">Classes Today</div>
+                    </div>
+
+                </div>
+
+                <!-- Current/Next Class Info -->
+                <div class="glass p-4 md:p-6 rounded-2xl mb-8 md:mb-10 glow-strong text-center">
+
+                    <h2 class="text-xl text-gray-300 mb-2">⏱ Now Running</h2>
+
+                    <h1 id="now-class-name" class="text-2xl md:text-3xl font-bold mb-1">--</h1>
+                    <p id="now-class-time" class="text-gray-400 mb-4">--</p>
+
+                    <!-- ✅ ONLY ONE PROGRESS BAR (CURRENT CLASS) -->
+                    <div class="w-full bg-gray-700 rounded-full h-2 mb-3">
+                        <div id="progress-bar" class="bg-green-400 h-2 rounded-full" style="width:0%"></div>
+                    </div>
+
+                    <div class="flex justify-between text-sm text-gray-400 mb-6">
+                        <span id="time-left">--</span>
+                        <span id="end-time">--</span>
+                    </div>
+
+                    <!-- 🔥 CLEAN NEXT CLASS SECTION -->
+                    <h2 class="text-lg text-gray-300 mb-1">⏭ Next Class</h2>
+
+                    <h1 id="next-class-name" class="text-lg md:text-xl font-medium text-gray-200">--</h1>
+                    <p id="next-class-time" class="text-gray-400">--</p>
+
+                </div>
+
+                <!-- Day Tabs -->
+                <div id="day-tabs" class="hidden mb-6 overflow-x-auto scrollbar-hide">
+                    <div class="flex gap-2 min-w-max"></div>
+                </div>
+
+                <!-- Active Routine Title -->
+                <div id="active-routine-title" class="hidden mb-4 text-center">
+                    <h2 class="text-xl font-bold gradient-text"></h2>
+                </div>
+
+                <!-- Class Cards Container -->
+                <div id="classes-container"></div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state">
+                    <div class="inline-block p-8 glass rounded-full mb-6 glow">
+                        <svg class="w-20 h-20 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-3xl font-bold mb-4 gradient-text">No Routine Active</h2>
+                    <div class="flex flex-col gap-3 items-center">
+                        <button onclick="document.getElementById('file-input').click()" class="btn-primary ripple w-full md:w-auto">📥 Import Routine</button>
+                    </div>
+                    <p class="text-gray-400 mb-8 max-w-md mx-auto">Create a new routine in the Builder and import it to get started with your smart schedule.</p>
+                    <button id="goto-builder" class="btn-primary ripple w-full md:w-auto">Create Routine</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Builder Page -->
+        <div id="builder-page" class="hidden min-h-screen pt-24 pb-12 px-4">
+            <div class="container mx-auto max-w-6xl">
+                <div class="glass p-6 mb-6">
+                    <h2 class="text-3xl font-bold gradient-text mb-6">Routine Builder</h2>
+                    
+                    <!-- Configuration -->
+                    <div class="grid md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-sm mb-2 text-gray-400">Routine Name</label>
+                            <input type="text" id="routine-name" placeholder="e.g., School, Coaching" class="w-full">
+                        </div>
+                        <div>
+                            <label class="block text-sm mb-2 text-gray-400">Number of Periods</label>
+                            <input type="number" id="num-periods" min="1" max="20" value="8" class="w-full">
+                        </div>
+                    </div>
+
+                    <!-- ✅ ADD BUTTON HERE -->
+                    <button id="save-to-home-btn" class="btn-primary ripple mb-6 w-full">
+                        ✅ Add to Home
+                    </button>
+
+                    <!-- Day Selection -->
+                    <div class="mb-6">
+                        <label class="block text-sm mb-2 text-gray-400">Select Days</label>
+                        <div class="flex gap-2 mb-3 flex-wrap">
+                            <button class="btn-primary ripple w-full md:w-auto" id="preset-mon-sat">Mon-Sat</button>
+                            <button class="btn-primary ripple w-full md:w-auto" id="preset-mon-fri">Mon-Fri</button>
+                            <button class="btn-primary ripple w-full md:w-auto" id="preset-custom">Custom</button>
+                        </div>
+                        <div id="day-checkboxes" class="flex gap-4 flex-wrap">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" value="MON" class="mr-2 day-checkbox" checked>
+                                <span>Monday</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" value="TUE" class="mr-2 day-checkbox" checked>
+                                <span>Tuesday</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" value="WED" class="mr-2 day-checkbox" checked>
+                                <span>Wednesday</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" value="THU" class="mr-2 day-checkbox" checked>
+                                <span>Thursday</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" value="FRI" class="mr-2 day-checkbox" checked>
+                                <span>Friday</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" value="SAT" class="mr-2 day-checkbox" checked>
+                                <span>Saturday</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" value="SUN" class="mr-2 day-checkbox">
+                                <span>Sunday</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button id="generate-table" class="btn-primary ripple w-full mb-6">Generate Table</button>
+                </div>
+
+                <!-- Routine Table -->
+                <div id="routine-table-container" class="hidden">
+                    <div class="glass p-6 mb-6 overflow-x-auto">
+                        <table id="routine-table" class="w-full border-collapse"></table>
+                    </div>
+
+                    <!-- Export Options -->
+                    <div class="glass p-6">
+                        <h3 class="text-xl font-bold mb-4">Export Options</h3>
+                        <div class="flex gap-4 flex-wrap">
+                            <button id="export-json" class="btn-primary ripple w-full md:w-auto">
+                                <svg class="inline w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Export JSON
+                            </button>
+                            <button id="export-pdf" class="btn-primary ripple w-full md:w-auto">
+                                <svg class="inline w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                                </svg>
+                                Export PDF
+                            </button>
+                            <button id="import-json" class="btn-primary ripple w-full md:w-auto">
+                                <svg class="inline w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                </svg>
+                                Import JSON
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guide Page -->
+        <div id="guide-page" class="hidden min-h-screen pt-24 pb-12 px-4">
+            <div class="container mx-auto max-w-4xl px-2 md:px-0">
+                
+                <div class="glass p-6">
+                    <h2 class="text-3xl font-bold gradient-text mb-4">User Guide</h2>
+
+                    <!-- Language Selector -->
+                    <div class="mb-6">
+                        <label class="text-sm text-gray-400 mb-2 block">Select Language</label>
+                        <select id="guide-language">
+                            <option value="en">English</option>
+                            <option value="bn">Bengali</option>
+                            <option value="hi">Hindi</option>
+                            <option value="mr">Marathi</option>
+                            <option value="ta">Tamil</option>
+                            <option value="or">Odia</option>
+                            <option value="te">Telugu</option>
+                        </select>
+                    </div>
+
+                    <!-- Guide Content -->
+                    <div id="guide-content" class="space-y-6"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Contact / Help Page -->
+        <div id="contact-page" class="hidden min-h-screen pt-24 pb-12 px-4">
+            <div class="container mx-auto max-w-5xl">
+
+                <!-- HEADER -->
+                <div class="mb-10 flex flex-col md:flex-row items-center justify-between gap-6">
+
+                    <div>
+                        <div class="text-xs px-4 py-1 rounded-full inline-block mb-3 glass">
+                            🟠 WE'RE HERE TO HELP
+                        </div>
+
+                        <h1 class="text-4xl md:text-5xl font-bold">
+                            Contact <span class="gradient-text">& Help</span>
+                        </h1>
+
+                        <p class="text-gray-400 mt-3 max-w-lg">
+                            Facing an issue or have a suggestion? We'd love to hear from you.
+                            Reach out and we’ll get back to you as soon as possible.
+                        </p>
+                    </div>
+
+                    <!-- Floating Icon -->
+                    <div class="relative">
+                        <div class="w-28 h-28 rounded-full gradient-bg blur-2xl opacity-30 absolute"></div>
+                        <div class="text-6xl relative">📩</div>
+                    </div>
+                </div>
+
+                <!-- TOP CARDS -->
+                <div class="grid md:grid-cols-2 gap-6 mb-8">
+
+                    <!-- EMAIL CARD -->
+                    <div class="glass p-6 rounded-2xl border border-orange-500/30 hover:scale-[1.02] transition">
+
+                        <div class="text-3xl mb-3">📧</div>
+
+                        <h3 class="text-xl font-bold mb-2">Email Support</h3>
+                        <p class="text-gray-400 mb-4">Send us an email anytime.</p>
+
+                        <div class="flex items-center justify-between">
+                            <span class="text-orange-400 font-semibold">
+                                abhinavac83@gmail.com
+                            </span>
+
+                            <button onclick="navigator.clipboard.writeText('abhinavac83@gmail.com')"
+                                class="text-xs px-3 py-1 glass rounded-lg hover:bg-white/10">
+                                Copy
+                            </button>
+                        </div>
+
+                        <p class="text-xs text-gray-500 mt-4">
+                            We usually reply within 48 hours
+                        </p>
+                    </div>
+
+                    <!-- GITHUB CARD -->
+                    <div class="glass p-6 rounded-2xl border border-purple-500/30 hover:scale-[1.02] transition">
+
+                        <div class="text-3xl mb-3">💬</div>
+
+                        <h3 class="text-xl font-bold mb-2">Feedback & Issues</h3>
+                        <p class="text-gray-400 mb-4">
+                            Report bugs, request features, or contribute.
+                        </p>
+
+                        <a href="https://github.com/Abhinava2003"
+                        target="_blank"
+                        class="btn-primary w-full text-center">
+                            View on GitHub
+                        </a>
+
+                        <p class="text-xs text-gray-500 mt-4">
+                            Open Source • Contributions Welcome
+                        </p>
+                    </div>
+                </div>
+
+                <!-- MESSAGE FORM -->
+                <div class="glass p-6 rounded-2xl">
+
+                    <h3 class="text-xl font-bold mb-2">✈️ Send a Message</h3>
+                    <p class="text-gray-400 mb-4">
+                        Fill out the form below and we’ll get back to you.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <input id="contact-name" type="text" placeholder="👤 Your Name">
+                        <input id="contact-email" type="email" placeholder="📧 Your Email">
+                    </div>
+
+                    <textarea id="contact-message" rows="4" placeholder="💬 Your Message"></textarea>
+
+                    <button id="send-message-btn" class="btn-primary w-full text-lg">
+                        ✉️ Send Message
+                    </button>
+
+                    <p class="text-xs text-gray-500 mt-3 text-center">
+                        🔒 Your information is safe and will never be shared.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Cell Modal -->
+    <div id="edit-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4 gradient-text">Edit Class</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm mb-2 text-gray-400">Subject Name</label>
+                    <input type="text" id="edit-subject" placeholder="e.g., Mathematics">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm mb-2 text-gray-400">Start Time</label>
+                        <input type="time" id="edit-start-time">
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-2 text-gray-400">End Time</label>
+                        <input type="time" id="edit-end-time">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm mb-2 text-gray-400">Room (Optional)</label>
+                    <input type="text" id="edit-room" placeholder="e.g., Room 101">
+                </div>
+                <div>
+                    <label class="block text-sm mb-2 text-gray-400">Notes (Optional)</label>
+                    <textarea id="edit-notes" rows="3" placeholder="Additional notes..."></textarea>
+                </div>
+                <div class="flex gap-4">
+                    <button id="save-cell" class="btn-primary ripple flex-1">Save</button>
+                    <button id="delete-cell" class="btn-primary ripple flex-1" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);">Delete</button>
+                    <button id="cancel-edit" class="btn-primary ripple flex-1" style="background: rgba(255, 255, 255, 0.1);">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Preview Modal -->
+    <div id="import-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold mb-4 gradient-text">Import Routine</h3>
+            <div id="import-preview" class="mb-4 p-4 glass rounded-lg max-h-60 overflow-y-auto"></div>
+            <div class="flex gap-4">
+                <button id="confirm-import" class="btn-primary ripple flex-1">Confirm Import</button>
+                <button id="cancel-import" class="btn-primary ripple flex-1" style="background: rgba(255, 255, 255, 0.1);">Cancel</button>
+            </div>
+            <input type="file" id="file-input" accept=".json" class="hidden">
+        </div>
+    </div>
+
+    <script>
+        emailjs.init("7N0Fw9WFqrsWAmAWf");
+        // Three.js Background
+        function initBackground() {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+            
+            // Create particles
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 500;
+            const posArray = new Float32Array(particlesCount * 3);
+            
+            for(let i = 0; i < particlesCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 50;
+            }
+            
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: 0.07,
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.AdditiveBlending
+            });
+            
+            const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particlesMesh);
+            
+            camera.position.z = 15;
+            
+            // Animation
+            let mouseX = 0;
+            let mouseY = 0;
+            
+            document.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+                mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+            });
+            
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                particlesMesh.rotation.x += 0.0005;
+                particlesMesh.rotation.y += 0.0005;
+                particlesMesh.rotation.z += 0.0003;
+                
+                camera.position.x += (mouseX * 2 - camera.position.x) * 0.05;
+                camera.position.y += (mouseY * 2 - camera.position.y) * 0.05;
+                
+                camera.lookAt(scene.position);
+                
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        
+
+        function initHeroOrb() {
+            const container = document.getElementById('hero-bg');
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            // 🌟 NEON SPHERE (NOT SOLID)
+            const geometry = new THREE.SphereGeometry(2, 64, 64);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0x00ffff,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.4
+            });
+
+            const sphere = new THREE.Mesh(geometry, material);
+            scene.add(sphere);
+
+            // 🌀 ORBIT RINGS (3)
+            const createRing = (radius, color) => {
+                const ringGeo = new THREE.TorusGeometry(radius, 0.05, 16, 100);
+                const ringMat = new THREE.MeshBasicMaterial({ color });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                scene.add(ring);
+                return ring;
+            };
+
+            const ring1 = createRing(3, 0xff6b35);
+            const ring2 = createRing(3.5, 0x4f46e5);
+            const ring3 = createRing(4, 0x00ffcc);
+
+            ring2.rotation.x = Math.PI / 2;
+            ring3.rotation.y = Math.PI / 3;
+
+            camera.position.z = 8;
+
+            let scrollOffset = 0;
+
+            window.addEventListener('scroll', () => {
+                scrollOffset = window.scrollY * 0.001;
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                // 🔄 ROTATIONS
+                sphere.rotation.y += 0.005;
+                sphere.rotation.x += 0.003;
+
+                ring1.rotation.z += 0.01;
+                ring2.rotation.y += 0.008;
+                ring3.rotation.x += 0.006;
+
+                // 🌊 FLOAT EFFECT
+                sphere.position.y = Math.sin(Date.now() * 0.001) * 0.2 + scrollOffset;
+
+                renderer.render(scene, camera);
+            }
+
+            animate();
+        }
+
+        function initWaterfall() {
+            const canvas = document.getElementById('waterfall-canvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let drops = [];
+            let bubbles = [];
+
+            // 🌊 WATER DROPS (falling)
+            for (let i = 0; i < 120; i++) {
+                drops.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    speed: 2 + Math.random() * 3,
+                    length: 10 + Math.random() * 20
+                });
+            }
+
+            // 🫧 BUBBLES (rising)
+            for (let i = 0; i < 40; i++) {
+                bubbles.push({
+                    x: Math.random() * canvas.width,
+                    y: canvas.height + Math.random() * 200,
+                    size: 2 + Math.random() * 5,
+                    speed: 0.5 + Math.random()
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 🌊 DRAW WATERFALL
+                ctx.strokeStyle = "rgba(0,200,255,0.4)";
+                ctx.lineWidth = 1;
+
+                drops.forEach(drop => {
+                    ctx.beginPath();
+                    ctx.moveTo(drop.x, drop.y);
+                    ctx.lineTo(drop.x, drop.y + drop.length);
+                    ctx.stroke();
+
+                    drop.y += drop.speed;
+
+                    // RESET WHEN OUT
+                    if (drop.y > canvas.height) {
+                        drop.y = -20;
+                        drop.x = Math.random() * canvas.width;
+                    }
+                });
+
+                // 🫧 DRAW BUBBLES
+                ctx.fillStyle = "rgba(0,255,200,0.3)";
+                bubbles.forEach(b => {
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    b.y -= b.speed;
+
+                    if (b.y < -10) {
+                        b.y = canvas.height + 20;
+                        b.x = Math.random() * canvas.width;
+                    }
+                });
+
+                // 🌫 CENTER FADE (important for orb visibility)
+                const gradient = ctx.createRadialGradient(
+                    canvas.width / 2,
+                    canvas.height / 2,
+                    50,
+                    canvas.width / 2,
+                    canvas.height / 2,
+                    300
+                );
+
+                gradient.addColorStop(0, "rgba(0,0,0,0.6)");
+                gradient.addColorStop(1, "rgba(0,0,0,0)");
+
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+
+        // State Management
+        const state = {
+            currentPage: 'home',
+            routines: JSON.parse(localStorage.getItem('routines') || '{}'),
+            activeRoutine: localStorage.getItem('activeRoutine') || null,
+            selectedDay: null,
+            currentEditCell: null
+        };
+
+        const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+        // Navigation
+        document.getElementById('nav-home').addEventListener('click', () => showPage('home'));
+        document.getElementById('nav-builder').addEventListener('click', () => showPage('builder'));
+        document.getElementById('goto-builder').addEventListener('click', () => showPage('builder'));
+        document.getElementById('nav-guide').addEventListener('click', () => showPage('guide'));
+        document.getElementById('nav-contact').addEventListener('click', () => showPage('contact'));
+
+
+        function showPage(page) {
+            state.currentPage = page;
+            
+            document.getElementById('home-page').classList.toggle('hidden', page !== 'home');
+            document.getElementById('builder-page').classList.toggle('hidden', page !== 'builder');
+            document.getElementById('guide-page').classList.toggle('hidden', page !== 'guide');
+            document.getElementById('contact-page').classList.toggle('hidden', page !== 'contact');
+
+            document.getElementById('nav-home').classList.toggle('active', page === 'home');
+            document.getElementById('nav-builder').classList.toggle('active', page === 'builder');
+            document.getElementById('nav-guide').classList.toggle('active', page === 'guide');
+            document.getElementById('nav-contact').classList.toggle('active', page === 'contact');
+
+            // 🔥 THIS IS YOUR MODIFIED PART
+            if (page === 'home') {
+                renderHomePage();
+
+
+                gsap.from("#home-page h1", {
+                    y: -50,
+                    opacity: 0,
+                    duration: 0.8
+                });
+            }
+
+            gsap.fromTo(`#${page}-page`,
+                { opacity: 0, y: 40, scale: 0.98 },
+                { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }
+            );
+        }
+
+        // Home Page Logic
+        function renderHomePage() {
+            const hasRoutine = !!state.activeRoutine;
+
+            if (hasRoutine && !state.routines[state.activeRoutine]) {
+                state.activeRoutine = null;
+            }
+
+            document.getElementById('routine-selector').classList.toggle('hidden', !hasRoutine);
+            document.getElementById('empty-state').classList.toggle('hidden', hasRoutine);
+
+            // ✅ ADD THIS LINE (YOU MISSED THIS)
+            document.getElementById('day-tabs').classList.toggle('hidden', !hasRoutine);
+
+            if (!hasRoutine) {
+                document.getElementById('classes-container').innerHTML = '';
+                const statusInfo = document.getElementById('status-info');
+                if (statusInfo) statusInfo.classList.add('hidden');
+                document.getElementById('count-number').textContent = 0;
+                return;
+            }
+
+            renderRoutineSelector();
+            renderDayTabs();
+            renderClasses();
+            renderActiveRoutineTitle();
+            updateStatusInfo();
+
+            document.getElementById('count-number').textContent = calculateTotalClassesToday();
+        }
+
+        document.querySelectorAll('.btn-primary').forEach(btn => {
+            btn.addEventListener('click', () => {
+                gsap.fromTo(btn,
+                    { scale: 1 },
+                    { scale: 0.92, duration: 0.1, yoyo: true, repeat: 1 }
+                );
+            });
+        });
+
+        function renderRoutineSelector() {
+            const container = document.getElementById('routine-list');
+            container.innerHTML = '';
+
+            const routinesArray = Object.values(state.routines);
+
+            // 🔥 SORT LOGIC
+            routinesArray.sort((a, b) => {
+                const getPriority = (r) => {
+                    if (r.name.toLowerCase().includes('school')) return 1;
+                    return r.priority || 2;
+                };
+                if (a.name === state.activeRoutine) return -1;
+                if (b.name === state.activeRoutine) return 1;
+
+                return getPriority(a) - getPriority(b);
+            });
+
+            routinesArray.forEach(routine => {
+                const card = document.createElement('div');
+                card.className = 'glass p-4 cursor-pointer floating-card';
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-lg font-bold">${routine.name}</h2>
+                            <p class="text-sm text-gray-400">${routine.days.join(', ')}</p>
+                        </div>
+                        <div class="text-xs text-gray-400">
+                            ${routine.periods} periods
+                        </div>
+                    </div>
+                `;
+
+                // CLICK = SET ACTIVE ROUTINE
+                card.addEventListener('click', () => {
+                    state.activeRoutine = routine.name;
+                    localStorage.setItem('activeRoutine', routine.name);
+                    state.selectedDay = null;
+                    renderHomePage();
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        function renderDayTabs() {
+            const container = document.querySelector('#day-tabs .flex');
+            container.innerHTML = '';
+            
+            const routine = state.routines[state.activeRoutine];
+            const today = new Date().getDay();
+            const todayName = days[today === 0 ? 6 : today - 1];
+            
+            if (!state.selectedDay) {
+                state.selectedDay = todayName;
+            }
+            
+            days.forEach(day => {
+                const tab = document.createElement('button');
+                tab.className = 'day-tab';
+                tab.textContent = day === todayName ? 'TODAY' : day;
+                
+                if (day === todayName) {
+                    tab.classList.add('today');
+                }
+                
+                if (day === state.selectedDay) {
+                    tab.classList.add('active');
+                }
+                
+                tab.addEventListener('click', () => {
+                    state.selectedDay = day;
+                    renderDayTabs();
+                    renderClasses();
+                    updateStatusInfo();
+                });
+                
+                container.appendChild(tab);
+            });
+        }
+
+        function renderActiveRoutineTitle() {
+            const container = document.getElementById('active-routine-title');
+            const title = container.querySelector('h2');
+
+            if (!state.activeRoutine) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            title.textContent = `📘 ${state.activeRoutine} Routine`;
+            container.classList.remove('hidden');
+        }
+
+        function renderClasses() {
+            const container = document.getElementById('classes-container');
+            container.innerHTML = '';
+            
+            const routine = state.routines[state.activeRoutine];
+            const daySchedule = (routine.schedule && routine.schedule[state.selectedDay]) || [];
+            
+            // Update class count
+            const classCount = daySchedule.filter(c => c.subject).length;
+            //document.getElementById('count-number').textContent = classCount;
+            
+            if (daySchedule.length === 0 || classCount === 0) {
+                container.innerHTML = '<div class="text-center text-gray-400 py-12">No classes scheduled for this day</div>';
+                return;
+            }
+            
+            const now = new Date();
+            const currentTime = now.getHours() * 60 + now.getMinutes();
+            
+            daySchedule.forEach((classData, index) => {
+                if (!classData.subject) return;
+                
+                const card = document.createElement('div');
+                card.className = 'class-card floating-card';
+                
+                // Check if current class
+                const [startH, startM] = classData.startTime.split(':').map(Number);
+                const [endH, endM] = classData.endTime.split(':').map(Number);
+                const startMinutes = startH * 60 + startM;
+                const endMinutes = endH * 60 + endM;
+                
+                if (currentTime >= startMinutes && currentTime <= endMinutes) {
+                    card.classList.add('current');
+                }
+                
+                card.innerHTML = `
+                    <div class="glass p-4 rounded-xl border border-white/10 hover:border-orange-400 transition">
+
+                        <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-2 gap-1">
+                            <h3 class="text-lg font-bold">${classData.subject}</h3>
+                            <span class="text-xs text-gray-400">${classData.startTime}</span>
+                        </div>
+
+                        <p class="text-sm text-gray-400 mb-2">${classData.room || ''}</p>
+
+                        <div class="w-full bg-gray-700 rounded-full h-1">
+                            <div class="bg-green-400 h-1 rounded-full w-1/2"></div>
+                        </div>
+
+                    </div>
+                `;
+                
+                container.appendChild(card);
+                
+                gsap.fromTo(card,
+                    { opacity: 0, y: 50, scale: 0.95 },
+                    { opacity: 1, y: 0, scale: 1, duration: 0.5, delay: index * 0.08, ease: "power3.out" }
+                );
+            });
+        }
+
+        function updateStatusInfo() {
+            const routine = state.routines[state.activeRoutine];
+            if (!routine) return;
+            
+            const daySchedule = (routine.schedule && routine.schedule[state.selectedDay]) || [];
+            const now = new Date();
+            const currentTime = now.getHours() * 60 + now.getMinutes();
+            
+            let currentClass = null;
+            let nextClass = null;
+            
+            daySchedule.forEach(classData => {
+                if (!classData.subject) return;
+                
+                const [startH, startM] = classData.startTime.split(':').map(Number);
+                const [endH, endM] = classData.endTime.split(':').map(Number);
+                const startMinutes = startH * 60 + startM;
+                const endMinutes = endH * 60 + endM;
+                
+                if (currentTime >= startMinutes && currentTime <= endMinutes) {
+                    currentClass = classData;
+                } else if (currentTime < startMinutes && !nextClass) {
+                    nextClass = classData;
+                }
+            });
+            
+            if (!currentClass) {
+                document.getElementById('now-class-name').textContent = "No class now";
+                document.getElementById('now-class-time').textContent = "--";
+                document.getElementById('progress-bar').style.width = "0%";
+                document.getElementById('time-left').textContent = "--";
+                document.getElementById('end-time').textContent = "--";
+                return;
+            }
+
+            // 🔥 NEXT CLASS UI UPDATE (ADD HERE)
+            const nextName = document.getElementById('next-class-name');
+            const nextTime = document.getElementById('next-class-time');
+
+            if (nextClass && nextName && nextTime) {
+                nextName.textContent = nextClass.subject;
+                nextTime.textContent = `${nextClass.startTime} - ${nextClass.endTime}`;
+            } else if (nextName && nextTime) {
+                nextName.textContent = "No upcoming class";
+                nextTime.textContent = "--";
+            }
+            
+            // 🔥 CURRENT CLASS
+            if (currentClass) {
+                document.getElementById('now-class-name').textContent = currentClass.subject;
+                document.getElementById('now-class-time').textContent = `${currentClass.startTime} - ${currentClass.endTime}`;
+
+                const [startH, startM] = currentClass.startTime.split(':').map(Number);
+                const [endH, endM] = currentClass.endTime.split(':').map(Number);
+
+                const start = startH * 60 + startM;
+                const end = endH * 60 + endM;
+
+                const progress = ((currentTime - start) / (end - start)) * 100;
+                const remaining = end - currentTime;
+
+                document.getElementById('progress-bar').style.width = progress + '%';
+                document.getElementById('time-left').textContent = `${remaining} min left`;
+                document.getElementById('end-time').textContent = `Ends at ${currentClass.endTime}`;
+            } else {
+                document.getElementById('now-class-name').textContent = "No class now";
+                document.getElementById('now-class-time').textContent = "--";
+                document.getElementById('progress-bar').style.width = "0%";
+                document.getElementById('time-left').textContent = "--";
+                document.getElementById('end-time').textContent = "--";
+            }
+        }
+
+        
+
+        function calculateTotalClassesToday() {
+            const today = new Date().getDay();
+            const todayName = days[today === 0 ? 6 : today - 1];
+
+            let total = 0;
+
+            Object.values(state.routines).forEach(routine => {
+                const schedule = routine.schedule?.[todayName] || [];
+                total += schedule.filter(c => c.subject).length;
+            });
+
+            return total;
+        }
+
+        // Builder Page Logic
+        document.getElementById('preset-mon-sat').addEventListener('click', () => {
+            document.querySelectorAll('.day-checkbox').forEach((cb, i) => {
+                cb.checked = i < 6;
+            });
+        });
+
+        document.getElementById('preset-mon-fri').addEventListener('click', () => {
+            document.querySelectorAll('.day-checkbox').forEach((cb, i) => {
+                cb.checked = i < 5;
+            });
+        });
+
+        document.getElementById('preset-custom').addEventListener('click', () => {
+            document.querySelectorAll('.day-checkbox').forEach(cb => {
+                cb.checked = false;
+            });
+        });
+
+        document.getElementById('generate-table').addEventListener('click', generateTable);
+
+        function generateTable() {
+            const numPeriods = parseInt(document.getElementById('num-periods').value);
+            const selectedDays = Array.from(document.querySelectorAll('.day-checkbox:checked')).map(cb => cb.value);
+            
+            if (selectedDays.length === 0) {
+                alert('Please select at least one day');
+                return;
+            }
+            
+            const table = document.getElementById('routine-table');
+            table.innerHTML = '';
+            
+            // Header
+            const headerRow = document.createElement('tr');
+            headerRow.innerHTML = '<th class="table-cell font-bold">Day / Period</th>';
+            for (let i = 1; i <= numPeriods; i++) {
+                headerRow.innerHTML += `<th class="table-cell font-bold">Period ${i}</th>`;
+            }
+            table.appendChild(headerRow);
+            
+            // Rows
+            selectedDays.forEach(day => {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td class="table-cell font-bold">${day}</td>`;
+                
+                for (let i = 0; i < numPeriods; i++) {
+                    const cell = document.createElement('td');
+                    cell.className = 'table-cell cursor-pointer';
+                    cell.dataset.day = day;
+                    cell.dataset.period = i;
+                    cell.innerHTML = '<div class="text-xs text-gray-500">Click to edit</div>';
+                    
+                    cell.addEventListener('click', () => openEditModal(day, i));
+                    
+                    row.appendChild(cell);
+                }
+                
+                table.appendChild(row);
+            });
+            
+            document.getElementById('routine-table-container').classList.remove('hidden');
+            gsap.from('#routine-table-container', { opacity: 0, y: 20, duration: 0.5 });
+        }
+
+        // Edit Modal
+        function openEditModal(day, period) {
+            state.currentEditCell = { day, period };
+            
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('active');
+            
+            // Load existing data if available
+            const routineName = document.getElementById('routine-name').value;
+            if (routineName && state.routines[routineName]) {
+                const routine = state.routines[routineName];
+                const classData = routine.schedule[day]?.[period];
+                
+                if (classData) {
+                    document.getElementById('edit-subject').value = classData.subject || '';
+                    document.getElementById('edit-start-time').value = classData.startTime || '';
+                    document.getElementById('edit-end-time').value = classData.endTime || '';
+                    document.getElementById('edit-room').value = classData.room || '';
+                    document.getElementById('edit-notes').value = classData.notes || '';
+                }
+            }
+        }
+
+        document.getElementById('save-cell').addEventListener('click', () => {
+            const { day, period } = state.currentEditCell;
+            
+            const subject = document.getElementById('edit-subject').value;
+            const startTime = document.getElementById('edit-start-time').value;
+            const endTime = document.getElementById('edit-end-time').value;
+            const room = document.getElementById('edit-room').value;
+            const notes = document.getElementById('edit-notes').value;
+            
+            if (!subject || !startTime || !endTime) {
+                alert('Please fill in subject name and time');
+                return;
+            }
+            
+            const cell = document.querySelector(`[data-day="${day}"][data-period="${period}"]`);
+            cell.innerHTML = `
+                <div class="font-semibold mb-1">${subject}</div>
+                <div class="text-xs text-gray-400">${startTime} - ${endTime}</div>
+                ${room ? `<div class="text-xs text-gray-500 mt-1">📍 ${room}</div>` : ''}
+            `;
+            
+            cell.dataset.subject = subject;
+            cell.dataset.startTime = startTime;
+            cell.dataset.endTime = endTime;
+            cell.dataset.room = room;
+            cell.dataset.notes = notes;
+            
+            closeEditModal();
+        });
+
+        document.getElementById('delete-cell').addEventListener('click', () => {
+            const { day, period } = state.currentEditCell;
+            const cell = document.querySelector(`[data-day="${day}"][data-period="${period}"]`);
+            cell.innerHTML = '<div class="text-xs text-gray-500">Click to edit</div>';
+            delete cell.dataset.subject;
+            delete cell.dataset.startTime;
+            delete cell.dataset.endTime;
+            delete cell.dataset.room;
+            delete cell.dataset.notes;
+            
+            closeEditModal();
+        });
+
+        document.getElementById('cancel-edit').addEventListener('click', closeEditModal);
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('active');
+            document.getElementById('edit-subject').value = '';
+            document.getElementById('edit-start-time').value = '';
+            document.getElementById('edit-end-time').value = '';
+            document.getElementById('edit-room').value = '';
+            document.getElementById('edit-notes').value = '';
+        }
+
+        // Export/Import
+        document.getElementById('export-json').addEventListener('click', exportJSON);
+        document.getElementById('export-pdf').addEventListener('click', exportPDF);
+        document.getElementById('import-json').addEventListener('click', () => {
+            document.getElementById('file-input').click();
+        });
+        document.getElementById('import-home').addEventListener('click', () => {
+            document.getElementById('file-input').click();
+        });
+
+        document.getElementById('save-to-home-btn').addEventListener('click', () => {
+            const routine = collectRoutineData();
+            if (!routine) return;
+
+            // Save directly
+            state.routines[routine.name] = routine;
+            state.activeRoutine = routine.name;
+
+            localStorage.setItem('routines', JSON.stringify(state.routines));
+            localStorage.setItem('activeRoutine', routine.name);
+
+            alert("✅ Routine added to Home!");
+
+            showPage('home');
+        });
+
+        function exportJSON() {
+            const routineName = document.getElementById('routine-name').value;
+            if (!routineName) {
+                alert('Please enter a routine name');
+                return;
+            }
+            
+            const routine = collectRoutineData();
+            if (!routine) return;
+
+            // AUTO PRIORITY
+            if (routine.name.toLowerCase().includes('school')) {
+                routine.priority = 1;
+            } else {
+                routine.priority = Object.keys(state.routines).length + 1;
+            }
+            if (!routine) return;
+            
+            const dataStr = JSON.stringify(routine, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${routineName}.json`;
+            link.click();
+        }
+
+        function exportPDF() {
+            const routineName = document.getElementById('routine-name').value;
+            if (!routineName) {
+                alert('Please enter a routine name');
+                return;
+            }
+
+            const routine = collectRoutineData();
+            if (!routine) return;
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('landscape');
+
+            // Title
+            pdf.setFontSize(18);
+            pdf.text(`${routine.name} Routine`, 14, 15);
+
+            // Build table
+            const head = [['Day / Period']];
+            for (let i = 1; i <= routine.periods; i++) {
+                head[0].push(`P${i}`);
+            }
+
+            const body = [];
+
+            routine.days.forEach(day => {
+                const row = [day];
+
+                routine.schedule[day].forEach(cls => {
+                    if (cls.subject) {
+                        row.push(
+                            `${cls.subject}\n${cls.startTime}-${cls.endTime}\n${cls.room || ''}`
+                        );
+                    } else {
+                        row.push('');
+                    }
+                });
+
+                body.push(row);
+            });
+
+            // Table
+            pdf.autoTable({
+                head: head,
+                body: body,
+                startY: 25,
+                styles: {
+                    halign: 'center',
+                    valign: 'middle',
+                    fontSize: 10,
+                    cellPadding: 4
+                },
+                headStyles: {
+                    fillColor: [255, 107, 53], // orange
+                    textColor: 255,
+                    fontStyle: 'bold'
+                },
+                alternateRowStyles: {
+                    fillColor: [245, 245, 245]
+                },
+                theme: 'grid'
+            });
+
+            pdf.save(`${routineName}.pdf`);
+        }
+
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const routine = JSON.parse(event.target.result);
+                    window.importedRoutine = routine;
+                    showImportPreview(routine);
+                } catch (error) {
+                    alert('Invalid JSON file');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function showImportPreview(routine) {
+            const preview = document.getElementById('import-preview');
+            preview.innerHTML = `
+                <h4 class="font-bold mb-2">${routine.name}</h4>
+                <p class="text-sm text-gray-400 mb-2">Days: ${routine.days.join(', ')}</p>
+                <p class="text-sm text-gray-400">Periods: ${routine.periods}</p>
+            `;
+            
+            document.getElementById('import-modal').classList.add('active');
+            
+            document.getElementById('confirm-import').onclick = () => {
+                const routine = window.importedRoutine;
+                if (!routine) return;
+
+                if (window.isReplacing && state.activeRoutine) {
+                    delete state.routines[state.activeRoutine];
+                    window.isReplacing = false;
+                }
+
+                state.routines[routine.name] = routine;
+                state.activeRoutine = routine.name;
+
+                localStorage.setItem('routines', JSON.stringify(state.routines));
+                localStorage.setItem('activeRoutine', routine.name);
+
+                state.selectedDay = null;
+
+                document.getElementById('import-modal').classList.remove('active');
+                renderHomePage();
+            };
+        }
+
+        document.getElementById('cancel-import').addEventListener('click', () => {
+            document.getElementById('import-modal').classList.remove('active');
+        });
+
+        function collectRoutineData() {
+            const routineName = document.getElementById('routine-name').value;
+            const numPeriods = parseInt(document.getElementById('num-periods').value);
+            const selectedDays = Array.from(document.querySelectorAll('.day-checkbox:checked')).map(cb => cb.value);
+            
+            if (!routineName) {
+                alert('Please enter a routine name');
+                return null;
+            }
+            
+            const schedule = {};
+            selectedDays.forEach(day => {
+                schedule[day] = [];
+                for (let i = 0; i < numPeriods; i++) {
+                    const cell = document.querySelector(`[data-day="${day}"][data-period="${i}"]`);
+                    schedule[day].push({
+                        subject: cell.dataset.subject || '',
+                        startTime: cell.dataset.startTime || '',
+                        endTime: cell.dataset.endTime || '',
+                        room: cell.dataset.room || '',
+                        notes: cell.dataset.notes || ''
+                    });
+                }
+            });
+            
+            return {
+                name: routineName,
+                days: selectedDays,
+                periods: numPeriods,
+                schedule: schedule,
+                createdAt: new Date().toISOString()
+            };
+        }
+
+        const guideData = {
+            en: `
+                <div class="space-y-6">
+
+                    <!-- INTRO -->
+                    <div class="glass p-6 rounded-2xl glow">
+                        <h3 class="text-2xl font-bold gradient-text mb-2">🚀 Smart Routine Guide</h3>
+                        <p class="text-gray-400">
+                            Learn how to create, manage and use your routines like a pro.
+                        </p>
+                    </div>
+
+                    <!-- STEP 1 -->
+                    <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                        <h4 class="text-lg font-bold mb-2">🧱 Step 1: Create Routine</h4>
+                        <p class="text-gray-400 mb-2">Go to Builder section.</p>
+                        <ul class="list-disc ml-6 text-gray-300">
+                            <li>Enter Routine Name (School, Coaching)</li>
+                            <li>Select number of periods</li>
+                        </ul>
+                    </div>
+
+                    <!-- STEP 2 -->
+                    <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                        <h4 class="text-lg font-bold mb-2">📅 Step 2: Select Days</h4>
+                        <p class="text-gray-400">
+                            Choose weekdays or custom schedule.
+                        </p>
+                    </div>
+
+                    <!-- STEP 3 -->
+                    <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                        <h4 class="text-lg font-bold mb-2">🧩 Step 3: Add Classes</h4>
+                        <ul class="list-disc ml-6 text-gray-300">
+                            <li>Click any cell</li>
+                            <li>Add subject & time</li>
+                            <li>Optional: Room & notes</li>
+                        </ul>
+                    </div>
+
+                    <!-- STEP 4 -->
+                    <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                        <h4 class="text-lg font-bold mb-2">🏠 Step 4: Add to Home</h4>
+                        <p class="text-gray-400">
+                            Click <span class="text-green-400 font-semibold">✅ Add to Home</span>
+                            to activate your routine instantly.
+                        </p>
+                    </div>
+
+                    <!-- STEP 5 -->
+                    <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                        <h4 class="text-lg font-bold mb-2">📊 Step 5: View Routine</h4>
+                        <p class="text-gray-400">
+                            Switch days and view your schedule in beautiful cards.
+                        </p>
+                    </div>
+
+                    <!-- FEATURES -->
+                    <div class="glass p-6 rounded-2xl border border-purple-500/30">
+                        <h3 class="text-xl font-bold mb-3">✨ Features</h3>
+                        <div class="grid md:grid-cols-2 gap-3 text-gray-300">
+                            <div>⚡ Auto current class detection</div>
+                            <div>📈 Total class count</div>
+                            <div>🧠 Multiple routines</div>
+                            <div>✏️ Edit anytime</div>
+                        </div>
+                    </div>
+
+                    <!-- TIP -->
+                    <div class="glass p-5 rounded-xl border border-yellow-500/30">
+                        <h3 class="font-bold mb-2">💡 Pro Tip</h3>
+                        <p class="text-gray-400">
+                            Create separate routines like School + Coaching for better organization.
+                        </p>
+                    </div>
+
+                </div>
+                `,
+
+            bn: `
+            <div class="space-y-6">
+
+                <!-- INTRO -->
+                <div class="glass p-6 rounded-2xl glow">
+                    <h3 class="text-2xl font-bold gradient-text mb-2">🚀 স্মার্ট রুটিন গাইড</h3>
+                    <p class="text-gray-400">
+                        একজন প্রো-এর মতো কীভাবে আপনার রুটিন তৈরি, পরিচালনা এবং ব্যবহার করবেন তা শিখুন।
+                    </p>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧱 ধাপ ১: রুটিন তৈরি করুন</h4>
+                    <p class="text-gray-400 mb-2">Builder সেকশনে যান।</p>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>রুটিনের নাম লিখুন (যেমন: School, Coaching)</li>
+                        <li>প্রতিদিন কতটি পিরিয়ড থাকবে তা নির্বাচন করুন</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📅 ধাপ ২: দিন নির্বাচন করুন</h4>
+                    <p class="text-gray-400">
+                        সপ্তাহের নির্দিষ্ট দিন (Weekdays) বা নিজের মতো করে Custom দিন নির্বাচন করুন।
+                    </p>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧩 ধাপ ৩: ক্লাস যোগ করুন</h4>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>টেবিলের যেকোনো সেলে ক্লিক করুন</li>
+                        <li>বিষয়ের নাম এবং সময় দিন</li>
+                        <li>ঐচ্ছিকভাবে Room এবং Notes যোগ করতে পারেন</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🏠 ধাপ ৪: Home-এ যোগ করুন</h4>
+                    <p class="text-gray-400">
+                        <span class="text-green-400 font-semibold">✅ Add to Home</span>
+                        বাটনে ক্লিক করে আপনার রুটিনকে সাথে সাথে অ্যাক্টিভ করুন।
+                    </p>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📊 ধাপ ৫: রুটিন দেখুন</h4>
+                    <p class="text-gray-400">
+                        দিন পরিবর্তন করে সুন্দর কার্ড UI-তে আপনার ক্লাসগুলো দেখুন।
+                    </p>
+                </div>
+
+                <!-- FEATURES -->
+                <div class="glass p-6 rounded-2xl border border-purple-500/30">
+                    <h3 class="text-xl font-bold mb-3">✨ ফিচারসমূহ</h3>
+                    <div class="grid md:grid-cols-2 gap-3 text-gray-300">
+                        <div>⚡ স্বয়ংক্রিয়ভাবে বর্তমান ক্লাস শনাক্ত করে</div>
+                        <div>📈 আজকের মোট ক্লাস সংখ্যা দেখায়</div>
+                        <div>🧠 একাধিক রুটিন সাপোর্ট</div>
+                        <div>✏️ যেকোনো সময় এডিট করা যায়</div>
+                    </div>
+                </div>
+
+                <!-- TIP -->
+                <div class="glass p-5 rounded-xl border border-yellow-500/30">
+                    <h3 class="font-bold mb-2">💡 প্রো টিপ</h3>
+                    <p class="text-gray-400">
+                        School এবং Coaching আলাদা আলাদা রুটিন হিসেবে তৈরি করলে আরও ভালোভাবে ম্যানেজ করতে পারবেন।
+                    </p>
+                </div>
+
+            </div>
+            `,
+
+           hi: `
+            <div class="space-y-6">
+
+                <!-- INTRO -->
+                <div class="glass p-6 rounded-2xl glow">
+                    <h3 class="text-2xl font-bold gradient-text mb-2">🚀 स्मार्ट रूटीन गाइड</h3>
+                    <p class="text-gray-400">
+                        जानिए कैसे आप अपने रूटीन को एक प्रो की तरह बनाएं, मैनेज करें और इस्तेमाल करें।
+                    </p>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧱 चरण 1: रूटीन बनाएं</h4>
+                    <p class="text-gray-400 mb-2">Builder सेक्शन में जाएं।</p>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>रूटीन का नाम दर्ज करें (जैसे: School, Coaching)</li>
+                        <li>प्रति दिन कितने पीरियड होंगे, यह चुनें</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📅 चरण 2: दिन चुनें</h4>
+                    <p class="text-gray-400">
+                        सप्ताह के दिन (Weekdays) या अपनी जरूरत के अनुसार Custom दिन चुनें।
+                    </p>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧩 चरण 3: क्लास जोड़ें</h4>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>टेबल के किसी भी सेल पर क्लिक करें</li>
+                        <li>विषय और समय भरें</li>
+                        <li>वैकल्पिक रूप से Room और Notes जोड़ सकते हैं</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🏠 चरण 4: Home में जोड़ें</h4>
+                    <p class="text-gray-400">
+                        <span class="text-green-400 font-semibold">✅ Add to Home</span>
+                        बटन पर क्लिक करके अपने रूटीन को तुरंत सक्रिय करें।
+                    </p>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📊 चरण 5: रूटीन देखें</h4>
+                    <p class="text-gray-400">
+                        दिन बदलकर अपने शेड्यूल को सुंदर कार्ड UI में देखें।
+                    </p>
+                </div>
+
+                <!-- FEATURES -->
+                <div class="glass p-6 rounded-2xl border border-purple-500/30">
+                    <h3 class="text-xl font-bold mb-3">✨ फीचर्स</h3>
+                    <div class="grid md:grid-cols-2 gap-3 text-gray-300">
+                        <div>⚡ ऑटोमैटिक current class पहचान</div>
+                        <div>📈 आज के कुल क्लास की संख्या</div>
+                        <div>🧠 मल्टीपल रूटीन सपोर्ट</div>
+                        <div>✏️ कभी भी एडिट करें</div>
+                    </div>
+                </div>
+
+                <!-- TIP -->
+                <div class="glass p-5 rounded-xl border border-yellow-500/30">
+                    <h3 class="font-bold mb-2">💡 प्रो टिप</h3>
+                    <p class="text-gray-400">
+                        School और Coaching के लिए अलग-अलग रूटीन बनाएं ताकि बेहतर मैनेजमेंट हो सके।
+                    </p>
+                </div>
+
+            </div>
+            `,
+
+            mr: `
+            <div class="space-y-6">
+
+                <!-- INTRO -->
+                <div class="glass p-6 rounded-2xl glow">
+                    <h3 class="text-2xl font-bold gradient-text mb-2">🚀 स्मार्ट रूटीन मार्गदर्शक</h3>
+                    <p class="text-gray-400">
+                        तुमचा रूटीन प्रोफेशनल पद्धतीने कसा तयार करायचा, व्यवस्थापित करायचा आणि वापरायचा ते शिका.
+                    </p>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧱 स्टेप 1: रूटीन तयार करा</h4>
+                    <p class="text-gray-400 mb-2">Builder सेक्शनमध्ये जा.</p>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>रूटीनचे नाव टाका (उदा: School, Coaching)</li>
+                        <li>दररोज किती periods असतील ते निवडा</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📅 स्टेप 2: दिवस निवडा</h4>
+                    <p class="text-gray-400">
+                        आठवड्याचे दिवस (Weekdays) किंवा आपल्या गरजेनुसार Custom दिवस निवडा.
+                    </p>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧩 स्टेप 3: क्लास जोडा</h4>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>टेबलमधील कोणत्याही सेलवर क्लिक करा</li>
+                        <li>विषय आणि वेळ भरा</li>
+                        <li>Optional म्हणून Room आणि Notes जोडू शकता</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🏠 स्टेप 4: Home मध्ये जोडा</h4>
+                    <p class="text-gray-400">
+                        <span class="text-green-400 font-semibold">✅ Add to Home</span>
+                        बटणावर क्लिक करून तुमचा रूटीन लगेच सक्रिय करा.
+                    </p>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📊 स्टेप 5: रूटीन पाहा</h4>
+                    <p class="text-gray-400">
+                        दिवस बदलून तुमचा शेड्यूल सुंदर कार्ड UI मध्ये पाहू शकता.
+                    </p>
+                </div>
+
+                <!-- FEATURES -->
+                <div class="glass p-6 rounded-2xl border border-purple-500/30">
+                    <h3 class="text-xl font-bold mb-3">✨ फीचर्स</h3>
+                    <div class="grid md:grid-cols-2 gap-3 text-gray-300">
+                        <div>⚡ ऑटोमॅटिक current class ओळख</div>
+                        <div>📈 आजच्या एकूण क्लासची संख्या</div>
+                        <div>🧠 अनेक रूटीन सपोर्ट</div>
+                        <div>✏️ कधीही edit करा</div>
+                    </div>
+                </div>
+
+                <!-- TIP -->
+                <div class="glass p-5 rounded-xl border border-yellow-500/30">
+                    <h3 class="font-bold mb-2">💡 प्रो टिप</h3>
+                    <p class="text-gray-400">
+                        School आणि Coaching साठी वेगवेगळे रूटीन तयार केल्यास व्यवस्थापन अधिक सोपे होते.
+                    </p>
+                </div>
+
+            </div>
+            `,
+
+            ta: `
+            <div class="space-y-6">
+
+                <!-- INTRO -->
+                <div class="glass p-6 rounded-2xl glow">
+                    <h3 class="text-2xl font-bold gradient-text mb-2">🚀 ஸ்மார்ட் ருடின் வழிகாட்டி</h3>
+                    <p class="text-gray-400">
+                        உங்கள் ருடினை ஒரு நிபுணர் போல எப்படி உருவாக்குவது, நிர்வகிப்பது மற்றும் பயன்படுத்துவது என்பதை கற்றுக்கொள்ளுங்கள்.
+                    </p>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧱 படி 1: ருடின் உருவாக்கவும்</h4>
+                    <p class="text-gray-400 mb-2">Builder பகுதியில் செல்லுங்கள்.</p>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>ருடின் பெயரை உள்ளிடுங்கள் (உதா: School, Coaching)</li>
+                        <li>ஒவ்வொரு நாளும் எத்தனை periods வேண்டும் என்பதை தேர்வு செய்யுங்கள்</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📅 படி 2: நாட்களை தேர்வு செய்யுங்கள்</h4>
+                    <p class="text-gray-400">
+                        வார நாட்கள் (Weekdays) அல்லது உங்கள் தேவைக்கு ஏற்ப Custom நாட்களை தேர்வு செய்யுங்கள்.
+                    </p>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧩 படி 3: வகுப்புகளை சேர்க்கவும்</h4>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>அட்டவணையில் எந்த ஒரு cell-ஐ கிளிக் செய்யுங்கள்</li>
+                        <li>பாடம் மற்றும் நேரத்தை உள்ளிடுங்கள்</li>
+                        <li>விருப்பமாக Room மற்றும் Notes சேர்க்கலாம்</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🏠 படி 4: Home-இல் சேர்க்கவும்</h4>
+                    <p class="text-gray-400">
+                        <span class="text-green-400 font-semibold">✅ Add to Home</span>
+                        பட்டனை அழுத்தி உங்கள் ருடினை உடனே செயல்படுத்துங்கள்.
+                    </p>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📊 படி 5: ருடினை பாருங்கள்</h4>
+                    <p class="text-gray-400">
+                        நாட்களை மாற்றி உங்கள் அட்டவணையை அழகான card UI-ல் பாருங்கள்.
+                    </p>
+                </div>
+
+                <!-- FEATURES -->
+                <div class="glass p-6 rounded-2xl border border-purple-500/30">
+                    <h3 class="text-xl font-bold mb-3">✨ அம்சங்கள்</h3>
+                    <div class="grid md:grid-cols-2 gap-3 text-gray-300">
+                        <div>⚡ தற்போதைய வகுப்பை தானாக கண்டறிதல்</div>
+                        <div>📈 இன்றைய மொத்த வகுப்புகளின் எண்ணிக்கை</div>
+                        <div>🧠 பல ருடின்களுக்கு ஆதரவு</div>
+                        <div>✏️ எப்போது வேண்டுமானாலும் திருத்தலாம்</div>
+                    </div>
+                </div>
+
+                <!-- TIP -->
+                <div class="glass p-5 rounded-xl border border-yellow-500/30">
+                    <h3 class="font-bold mb-2">💡 Pro Tip</h3>
+                    <p class="text-gray-400">
+                        School மற்றும் Coaching க்காக தனித்தனியாக ருடின்களை உருவாக்கினால் மேலாண்மை எளிதாக இருக்கும்.
+                    </p>
+                </div>
+
+            </div>
+            `,
+
+            or: `
+            <div class="space-y-6">
+
+                <!-- INTRO -->
+                <div class="glass p-6 rounded-2xl glow">
+                    <h3 class="text-2xl font-bold gradient-text mb-2">🚀 ସ୍ମାର୍ଟ ରୁଟିନ ଗାଇଡ୍</h3>
+                    <p class="text-gray-400">
+                        ଆପଣଙ୍କ ରୁଟିନକୁ ଏକ ପ୍ରୋ ଭଳି କିପରି ସୃଷ୍ଟି, ପରିଚାଳନା ଏବଂ ବ୍ୟବହାର କରିବେ ସେଥି ପାଇଁ ଶିଖନ୍ତୁ।
+                    </p>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧱 ପଦକ୍ରମ 1: ରୁଟିନ ସୃଷ୍ଟି କରନ୍ତୁ</h4>
+                    <p class="text-gray-400 mb-2">Builder ସେକ୍ସନକୁ ଯାଆନ୍ତୁ।</p>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>ରୁଟିନର ନାମ ଲେଖନ୍ତୁ (ଯଥା: School, Coaching)</li>
+                        <li>ପ୍ରତିଦିନ କେତେ ପିରିଅଡ୍ ରହିବ ସେଥି ଚୟନ କରନ୍ତୁ</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📅 ପଦକ୍ରମ 2: ଦିନ ଚୟନ କରନ୍ତୁ</h4>
+                    <p class="text-gray-400">
+                        ସପ୍ତାହର ଦିନ (Weekdays) କିମ୍ବା ଆପଣଙ୍କ ଆବଶ୍ୟକତା ଅନୁଯାୟୀ Custom ଦିନ ଚୟନ କରନ୍ତୁ।
+                    </p>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧩 ପଦକ୍ରମ 3: କ୍ଲାସ ଯୋଡନ୍ତୁ</h4>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>ଟେବୁଲର କୌଣସି ସେଲ୍ ଉପରେ କ୍ଲିକ୍ କରନ୍ତୁ</li>
+                        <li>ବିଷୟ ଏବଂ ସମୟ ଭରନ୍ତୁ</li>
+                        <li>ଇଚ୍ଛାକୃତ ଭାବେ Room ଏବଂ Notes ଯୋଡିପାରିବେ</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🏠 ପଦକ୍ରମ 4: Home ରେ ଯୋଡନ୍ତୁ</h4>
+                    <p class="text-gray-400">
+                        <span class="text-green-400 font-semibold">✅ Add to Home</span>
+                        ବଟନ୍ କ୍ଲିକ୍ କରି ଆପଣଙ୍କ ରୁଟିନକୁ ସତ୍ତ୍ୱରେ ସକ୍ରିୟ କରନ୍ତୁ।
+                    </p>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📊 ପଦକ୍ରମ 5: ରୁଟିନ ଦେଖନ୍ତୁ</h4>
+                    <p class="text-gray-400">
+                        ଦିନ ପରିବର୍ତ୍ତନ କରି ସୁନ୍ଦର card UI ଭିତରେ ଆପଣଙ୍କ ସମସ୍ତ କ୍ଲାସ ଦେଖନ୍ତୁ।
+                    </p>
+                </div>
+
+                <!-- FEATURES -->
+                <div class="glass p-6 rounded-2xl border border-purple-500/30">
+                    <h3 class="text-xl font-bold mb-3">✨ ବିଶେଷତା</h3>
+                    <div class="grid md:grid-cols-2 gap-3 text-gray-300">
+                        <div>⚡ ସ୍ୱୟଂଚାଳିତ current class ଚିହ୍ନଟ</div>
+                        <div>📈 ଆଜିର ମୋଟ କ୍ଲାସ ସଂଖ୍ୟା</div>
+                        <div>🧠 ଅନେକ ରୁଟିନ ସମର୍ଥନ</div>
+                        <div>✏️ କେବେ ମଧ୍ୟ edit କରିପାରିବେ</div>
+                    </div>
+                </div>
+
+                <!-- TIP -->
+                <div class="glass p-5 rounded-xl border border-yellow-500/30">
+                    <h3 class="font-bold mb-2">💡 ପ୍ରୋ ଟିପ୍</h3>
+                    <p class="text-gray-400">
+                        School ଏବଂ Coaching ପାଇଁ ଅଲଗା ରୁଟିନ ତିଆରି କଲେ ଭଲ ଭାବରେ ବ୍ୟବସ୍ଥାପନ କରିପାରିବେ।
+                    </p>
+                </div>
+
+            </div>
+            `,
+
+            te: `
+            <div class="space-y-6">
+
+                <!-- INTRO -->
+                <div class="glass p-6 rounded-2xl glow">
+                    <h3 class="text-2xl font-bold gradient-text mb-2">🚀 స్మార్ట్ రూటీన్ గైడ్</h3>
+                    <p class="text-gray-400">
+                        మీ రూటీన్‌ను ఒక ప్రొఫెషనల్‌లా ఎలా సృష్టించాలి, నిర్వహించాలి మరియు ఉపయోగించాలి అనేది నేర్చుకోండి.
+                    </p>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧱 స్టెప్ 1: రూటీన్ సృష్టించండి</h4>
+                    <p class="text-gray-400 mb-2">Builder సెక్షన్‌కు వెళ్లండి.</p>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>రూటీన్ పేరు నమోదు చేయండి (ఉదా: School, Coaching)</li>
+                        <li>ప్రతి రోజుకు ఎన్ని periods ఉండాలో ఎంచుకోండి</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📅 స్టెప్ 2: రోజులను ఎంచుకోండి</h4>
+                    <p class="text-gray-400">
+                        వారంలో రోజులు (Weekdays) లేదా మీ అవసరానికి అనుగుణంగా Custom రోజులను ఎంచుకోండి.
+                    </p>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🧩 స్టెప్ 3: క్లాసులను జోడించండి</h4>
+                    <ul class="list-disc ml-6 text-gray-300">
+                        <li>టేబుల్‌లో ఏదైనా సెల్‌పై క్లిక్ చేయండి</li>
+                        <li>విషయం మరియు సమయాన్ని నమోదు చేయండి</li>
+                        <li>ఐచ్చికంగా Room మరియు Notes జోడించవచ్చు</li>
+                    </ul>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">🏠 స్టెప్ 4: Home‌లో జోడించండి</h4>
+                    <p class="text-gray-400">
+                        <span class="text-green-400 font-semibold">✅ Add to Home</span>
+                        బటన్‌ను క్లిక్ చేసి మీ రూటీన్‌ను వెంటనే యాక్టివ్ చేయండి.
+                    </p>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="glass p-5 rounded-xl card-3d hover:border-orange-400 transition">
+                    <h4 class="text-lg font-bold mb-2">📊 స్టెప్ 5: రూటీన్‌ను చూడండి</h4>
+                    <p class="text-gray-400">
+                        రోజులను మార్చి మీ షెడ్యూల్‌ను అందమైన card UIలో చూడండి.
+                    </p>
+                </div>
+
+                <!-- FEATURES -->
+                <div class="glass p-6 rounded-2xl border border-purple-500/30">
+                    <h3 class="text-xl font-bold mb-3">✨ ఫీచర్లు</h3>
+                    <div class="grid md:grid-cols-2 gap-3 text-gray-300">
+                        <div>⚡ ఆటోమేటిక్ current class గుర్తింపు</div>
+                        <div>📈 ఈరోజు మొత్తం క్లాసుల సంఖ్య</div>
+                        <div>🧠 మల్టిపుల్ రూటీన్లకు సపోర్ట్</div>
+                        <div>✏️ ఎప్పుడైనా ఎడిట్ చేయవచ్చు</div>
+                    </div>
+                </div>
+
+                <!-- TIP -->
+                <div class="glass p-5 rounded-xl border border-yellow-500/30">
+                    <h3 class="font-bold mb-2">💡 ప్రో టిప్</h3>
+                    <p class="text-gray-400">
+                        School మరియు Coaching కోసం వేర్వేరు రూటీన్లను సృష్టిస్తే మరింత సులభంగా నిర్వహించవచ్చు.
+                    </p>
+                </div>
+
+            </div>
+            `
+        };
+
+        // Guide Language Logic
+        function renderGuide(language = 'en') {
+            const container = document.getElementById('guide-content');
+
+            container.innerHTML = guideData[language];
+
+            gsap.from("#guide-content > div", {
+                opacity: 0,
+                y: 30,
+                duration: 0.6,
+                stagger: 0.1,
+                ease: "power3.out"
+            });
+        }
+
+        // Default load
+        renderGuide();
+
+        document.getElementById('guide-language').addEventListener('change', (e) => {
+            renderGuide(e.target.value);
+        });
+
+        // Initialize
+        renderHomePage();
+        setInterval(updateStatusInfo, 60000); // Update every minute
+
+        window.addEventListener('load', () => {
+            gsap.to('#loader', {
+                opacity: 0,
+                duration: 0.6,
+                onComplete: () => {
+                    document.getElementById('loader').remove();
+                }
+            });
+
+            
+            initHeroOrb();
+            initWaterfall();
+
+
+            gsap.from("#home-page h1", {
+                y: -50,
+                opacity: 0,
+                duration: 0.8
+            });
+        });
+
+        document.getElementById('delete-routine').addEventListener('click', () => {
+            if (!state.activeRoutine) return;
+
+            const confirmDelete = confirm(`Delete "${state.activeRoutine}" routine?`);
+            if (!confirmDelete) return;
+
+            delete state.routines[state.activeRoutine];
+
+            localStorage.setItem('routines', JSON.stringify(state.routines));
+
+            const remaining = Object.keys(state.routines);
+
+            if (remaining.length > 0) {
+                state.activeRoutine = remaining[0];
+            } else {
+                state.activeRoutine = null;
+            }
+
+            localStorage.setItem('activeRoutine', state.activeRoutine || '');
+            renderHomePage();
+        }); //DELETE FUNCTION
+
+        document.getElementById('edit-routine').addEventListener('click', () => {
+            const routine = state.routines[state.activeRoutine];
+            if (!routine) return;
+
+            showPage('builder');
+
+            // Fill builder inputs
+            document.getElementById('routine-name').value = routine.name;
+            document.getElementById('num-periods').value = routine.periods;
+
+            // Set day checkboxes
+            document.querySelectorAll('.day-checkbox').forEach(cb => {
+                cb.checked = routine.days.includes(cb.value);
+            });
+
+            // Generate table
+            generateTable();
+
+            // Fill data into table
+            setTimeout(() => {
+                routine.days.forEach(day => {
+                    routine.schedule[day].forEach((cls, i) => {
+                        const cell = document.querySelector(`[data-day="${day}"][data-period="${i}"]`);
+                        if (!cell || !cls.subject) return;
+
+                        cell.innerHTML = `
+                            <div class="font-semibold mb-1">${cls.subject}</div>
+                            <div class="text-xs text-gray-400">${cls.startTime} - ${cls.endTime}</div>
+                            ${cls.room ? `<div class="text-xs text-gray-500 mt-1">📍 ${cls.room}</div>` : ''}
+                        `;
+
+                        cell.dataset.subject = cls.subject;
+                        cell.dataset.startTime = cls.startTime;
+                        cell.dataset.endTime = cls.endTime;
+                        cell.dataset.room = cls.room;
+                        cell.dataset.notes = cls.notes;
+                    });
+                });
+            }, 200);
+        }); // EDIT ROUTINE
+
+        document.getElementById('replace-routine').addEventListener('click', () => {
+            window.isReplacing = true;
+            document.getElementById('file-input').click();
+        });
+
+        // Add card tilt effect
+        document.addEventListener('mousemove', (e) => {
+            const cards = document.querySelectorAll('.class-card');
+            cards.forEach(card => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * 5;
+                const rotateY = ((x - centerX) / centerX) * 5;
+                
+                if (e.target.closest('.class-card') === card) {
+                    card.style.transform = `perspective(1000px) rotateX(${-rotateX}deg) rotateY(${rotateY}deg) translateY(-3px)`;
+                } else {
+                    card.style.transform = '';
+                }
+            });
+        });
+
+        const glow = document.createElement('div');
+        glow.style.position = 'fixed';
+        glow.style.width = '300px';
+        glow.style.height = '300px';
+        glow.style.borderRadius = '50%';
+        glow.style.pointerEvents = 'none';
+        glow.style.background = 'radial-gradient(circle, rgba(255,107,53,0.15), transparent 70%)';
+        glow.style.zIndex = '0';
+        document.body.appendChild(glow);
+
+        document.addEventListener('mousemove', (e) => {
+            glow.style.left = (e.clientX - 150) + 'px';
+            glow.style.top = (e.clientY - 150) + 'px';
+        });
+
+        document.getElementById('send-message-btn').addEventListener('click', () => {
+
+            const name = document.getElementById('contact-name').value;
+            const email = document.getElementById('contact-email').value;
+            const message = document.getElementById('contact-message').value;
+
+            if (!name || !email || !message) {
+                alert("⚠️ Please fill all fields!");
+                return;
+            }
+
+            const confirmSend = confirm("📩 Send message?");
+            if (!confirmSend) return;
+
+            emailjs.send("service_f5env9c", "template_4tsqjlp", {
+                from_name: name,
+                from_email: email,
+                message: message
+            })
+            .then(() => {
+                alert("✅ Message sent successfully!");
+
+                // Clear fields
+                document.getElementById('contact-name').value = "";
+                document.getElementById('contact-email').value = "";
+                document.getElementById('contact-message').value = "";
+            })
+            .catch((error) => {
+                console.error("❌ Error:", error);
+                alert("❌ Failed to send message");
+            });
+
+        });
+    </script>
+    <footer class="text-center text-gray-400 py-6 text-sm glass mt-10">
+        © 2026 Smart Routine Scheduler — All Rights Reserved.
+    </footer>
+</body>
+</html>

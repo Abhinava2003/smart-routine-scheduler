@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About - Smart Routine</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<style>
+body {
+    margin: 0;
+    background: #050816;
+    color: white;
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+}
+
+/* 🌌 Canvas */
+#bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 0;
+}
+
+/* Content */
+.content {
+    position: relative;
+    z-index: 1;
+    padding: 20px;
+}
+
+/* 🔮 Glass Card */
+.glass {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+}
+
+/* ✨ Glow */
+.glow {
+    box-shadow: 0 0 25px rgba(255, 107, 53, 0.3);
+}
+
+/* 📱 Mobile feel */
+.container {
+    max-width: 420px;
+    margin: auto;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="content container">
+
+    <!-- Title -->
+    <div class="text-center mt-10 mb-8">
+        <h1 class="text-3xl font-bold" id="title">Smart Routine</h1>
+        <p class="text-gray-400 text-sm">Your Smart Academic Companion</p>
+    </div>
+
+    <!-- About Card -->
+    <div class="glass p-6 mb-6 glow card">
+        <h2 class="text-xl font-bold mb-3">About</h2>
+        <p class="text-gray-300 text-sm leading-relaxed">
+            Smart Routine Scheduler is a modern productivity tool designed to help students manage daily academic schedules with clarity and efficiency.
+        </p>
+    </div>
+
+    <!-- Features -->
+    <div class="glass p-6 mb-6 card">
+        <h2 class="text-xl font-bold mb-3">Core Features</h2>
+        <ul class="text-gray-300 text-sm space-y-2">
+            <li>• Custom routine builder</li>
+            <li>• Real-time class tracking</li>
+            <li>• Import & Export system</li>
+            <li>• Multiple routine management</li>
+        </ul>
+    </div>
+
+    <!-- Smart -->
+    <div class="glass p-6 mb-6 card">
+        <h2 class="text-xl font-bold mb-3">Smart System</h2>
+        <ul class="text-gray-300 text-sm space-y-2">
+            <li>• NOW & NEXT class detection</li>
+            <li>• Auto TODAY selection</li>
+            <li>• Daily class count</li>
+        </ul>
+    </div>
+
+    <!-- Vision -->
+    <div class="glass p-6 mb-10 card glow">
+        <h2 class="text-xl font-bold mb-3">Vision</h2>
+        <p class="text-gray-300 text-sm">
+            Built as a smart academic companion, helping students stay organized, focused, and productive with minimal effort.
+        </p>
+    </div>
+
+</div>
+
+<script>
+/* 🌌 SIMPLE SPACE + FLOW EFFECT */
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight,0.1,1000);
+
+const renderer = new THREE.WebGLRenderer({
+    canvas: document.getElementById('bg'),
+    alpha: true
+});
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+camera.position.z = 5;
+
+/* 🌊 FLOWING PARTICLES (water-like space motion) */
+const particlesGeometry = new THREE.BufferGeometry();
+const count = 1000;
+
+const positions = new Float32Array(count * 3);
+
+for(let i=0;i<count*3;i++){
+    positions[i] = (Math.random()-0.5)*20;
+}
+
+particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions,3));
+
+const particlesMaterial = new THREE.PointsMaterial({
+    size: 0.02,
+    color: 0xff6b35,
+    transparent: true,
+    opacity: 0.7
+});
+
+const particles = new THREE.Points(particlesGeometry, particlesMaterial);
+scene.add(particles);
+
+/* 🌊 FLOW MOTION */
+function animate(){
+    requestAnimationFrame(animate);
+
+    particles.rotation.y += 0.0008;
+    particles.rotation.x += 0.0003;
+
+    // wave movement
+    particles.position.y = Math.sin(Date.now()*0.0005)*0.3;
+
+    renderer.render(scene, camera);
+}
+animate();
+
+/* 📱 Responsive */
+window.addEventListener('resize', ()=>{
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+});
+
+/* ✨ GSAP ANIMATION */
+gsap.from("#title", {
+    opacity:0,
+    y:-30,
+    duration:1
+});
+
+gsap.from(".card", {
+    opacity:0,
+    y:40,
+    duration:1,
+    stagger:0.2
+});
+</script>
+
+</body>
+</html>
